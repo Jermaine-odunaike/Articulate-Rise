@@ -65,7 +65,6 @@ const $ = id => document.getElementById(id);
 function renderScore({ total, results }) {
   const tier = getTier(total);
 
-  // Summary bar
   $('scoreNumber').textContent = total;
   $('scoreNumber').style.color = `var(--${tier.cls === 'high' ? 'blue' : tier.cls === 'mid' ? 'purple' : 'red'})`;
   $('scoreTier').textContent = tier.label;
@@ -75,7 +74,6 @@ function renderScore({ total, results }) {
 
   $('scoreSummary').classList.add('visible');
 
-  // Criteria cards
   const grid = $('criteriaGrid');
   grid.innerHTML = '';
   results.forEach(r => {
@@ -98,7 +96,6 @@ function renderScore({ total, results }) {
   });
   grid.classList.add('visible');
 
-  // Show AI section
   $('aiSection').classList.add('visible');
 }
 
@@ -115,29 +112,27 @@ $('assessBtn').addEventListener('click', () => {
   const text = $('promptInput').value.trim();
   if (!text) return;
 
-  // Reset AI feedback
   $('aiFeedbackBox').textContent = '';
   $('aiFeedbackBox').className = 'ai-feedback-box';
   $('aiImproved').style.display = 'none';
 
   renderScore(scorePrompt(text));
 
-  // Scroll to score
   $('scoreSummary').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
-// ─── API key modal ────────────────────────────────────────────────────────────
+// ─── API key storage ──────────────────────────────────────────────────────────
 
 function getStoredKey() {
-  return sessionStorage.getItem('claude_api_key') || '';
+  return sessionStorage.getItem('gemini_api_key') || '';
 }
 
 function setStoredKey(key) {
-  sessionStorage.setItem('claude_api_key', key);
+  sessionStorage.setItem('gemini_api_key', key);
 }
 
 function clearStoredKey() {
-  sessionStorage.removeItem('claude_api_key');
+  sessionStorage.removeItem('gemini_api_key');
   $('apiKeyIndicator').classList.remove('visible');
 }
 
@@ -156,7 +151,7 @@ $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeMo
 
 $('modalConfirm').addEventListener('click', async () => {
   const key = $('apiKeyInput').value.trim();
-  if (!key.startsWith('sk-ant-')) {
+  if (!key.startsWith('AIza')) {
     $('apiKeyInput').style.borderColor = 'var(--red)';
     return;
   }
@@ -171,7 +166,7 @@ $('clearKeyBtn').addEventListener('click', () => {
   clearStoredKey();
 });
 
-// ─── AI Feedback ──────────────────────────────────────────────────────────────
+// ─── AI Feedback button ───────────────────────────────────────────────────────
 
 $('aiFeedbackBtn').addEventListener('click', async () => {
   const key = getStoredKey();
@@ -182,11 +177,14 @@ $('aiFeedbackBtn').addEventListener('click', async () => {
   await runAIFeedback(key);
 });
 
+// ─── Gemini API call ──────────────────────────────────────────────────────────
+
 async function runAIFeedback(apiKey) {
   const promptText = $('promptInput').value.trim();
   if (!promptText) return;
 
   const box = $('aiFeedbackBox');
+  box.style.display = 'block';
   box.className = 'ai-feedback-box loading';
   box.textContent = 'Analysing your prompt…';
   $('aiImproved').style.display = 'none';
@@ -204,33 +202,30 @@ Respond in this exact JSON format:
 }`;
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 600,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: promptText }],
-      }),
-    });
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { maxOutputTokens: 600 },
+        }),
+      }
+    );
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      if (res.status === 401) {
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
         clearStoredKey();
-        throw new Error('Invalid API key. Please re-enter your key.');
+        throw new Error('Invalid API key. Please re-enter your Gemini API key.');
       }
       throw new Error(err?.error?.message || `API error ${res.status}`);
     }
 
     const data = await res.json();
-    const raw = data.content?.[0]?.text || '';
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
     let parsed;
     try {

@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prompt Assessor – Storio AI Fundamentals</title>
+
+  <!-- Rise / social preview meta -->
+  <meta name="description" content="Try now — test how well your AI prompt is constructed." />
+  <meta name="author" content="Storio AI Fundamentals" />
+  <meta property="og:title" content="Prompt Assessor" />
+  <meta property="og:description" content="Try now — test how well your AI prompt is constructed." />
+  <meta property="og:type" content="website" />
+
+  <!-- Allow iframe embedding inside Rise -->
+  <meta http-equiv="X-Frame-Options" content="ALLOWALL" />
+
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -26,7 +37,7 @@
       <div class="input-footer">
         <span class="word-count" id="wordCount">0 words</span>
         <button class="btn btn-primary" id="assessBtn">
-          ⚡ Assess Prompt
+          &#9889; Assess Prompt
         </button>
       </div>
     </div>
@@ -52,7 +63,7 @@
     <div class="ai-section" id="aiSection">
       <div class="ai-section-header">
         <span class="ai-section-title">
-          ✨ AI Feedback
+          &#10024; AI Feedback
           <span class="api-key-indicator" id="apiKeyIndicator">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5.5" stroke="#16A34A"/><path d="M3.5 6l1.75 1.75L8.5 4.5" stroke="#16A34A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Key saved
@@ -75,31 +86,28 @@
   <!-- API Key Modal -->
   <div class="modal-overlay" id="modal">
     <div class="modal">
-      <h2>🔑 Enter your Claude API key</h2>
-      <p>Your key is used only in this browser session and is never stored on a server. It clears automatically when you close the tab.</p>
+      <h2>&#128273; Enter your Gemini API key</h2>
+      <p>Your key is stored only in this browser session and never sent to any server other than Google. It clears automatically when you close the tab.</p>
       <input
         type="password"
         id="apiKeyInput"
-        placeholder="sk-ant-api03-..."
+        placeholder="AIzaSy..."
         autocomplete="off"
       />
       <div class="modal-actions">
         <button class="btn btn-danger" id="modalCancel">Cancel</button>
-        <button class="btn btn-primary" id="modalConfirm">Confirm & Analyse</button>
+        <button class="btn btn-primary" id="modalConfirm">Confirm &amp; Analyse</button>
       </div>
-      <p class="modal-note">Don't have a key? Ask your IT or AI team for access, or skip this step and use the rule-based score above.</p>
+      <p class="modal-note">Get a free key from <strong>Google AI Studio</strong> (aistudio.google.com) — sign in with your Storio Google account. Or skip this step and rely on the rule-based score above.</p>
     </div>
   </div>
 
   <script src="script.js"></script>
   <script>
-    // Show feedback box once AI button is clicked
     document.getElementById('aiFeedbackBtn').addEventListener('click', () => {
       document.getElementById('aiFeedbackBox').style.display = 'block';
     }, { once: false });
-    // Ensure box is shown after modal confirm too
-    const origOpen = document.getElementById('modalConfirm');
-    origOpen.addEventListener('click', () => {
+    document.getElementById('modalConfirm').addEventListener('click', () => {
       document.getElementById('aiFeedbackBox').style.display = 'block';
     });
   </script>
