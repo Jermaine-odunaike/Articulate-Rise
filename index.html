@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Assessor – Storio AI Fundamentals</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="widget">
+
+    <!-- Header -->
+    <div class="widget-header">
+      <h1>Prompt Assessor</h1>
+      <p>Type an AI prompt below and see how well it's constructed. Great prompts have a clear role, relevant context, a specific task, and a defined output format.</p>
+    </div>
+
+    <!-- Input -->
+    <div class="input-section">
+      <label class="input-label" for="promptInput">Your prompt</label>
+      <textarea
+        id="promptInput"
+        placeholder="e.g. Act as a senior HR manager. I need to write a formal email declining a candidate after a second-round interview. Keep it under 150 words, professional tone, and bullet the key reasons."
+      ></textarea>
+      <div class="input-footer">
+        <span class="word-count" id="wordCount">0 words</span>
+        <button class="btn btn-primary" id="assessBtn">
+          ⚡ Assess Prompt
+        </button>
+      </div>
+    </div>
+
+    <!-- Score summary -->
+    <div class="score-summary" id="scoreSummary">
+      <div class="score-top">
+        <span class="score-label">Overall score</span>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="score-number" id="scoreNumber">0</span>
+          <span class="score-tier" id="scoreTier"></span>
+        </div>
+      </div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" id="scoreBarFill"></div>
+      </div>
+    </div>
+
+    <!-- Criteria cards -->
+    <div class="criteria-grid" id="criteriaGrid"></div>
+
+    <!-- AI Feedback -->
+    <div class="ai-section" id="aiSection">
+      <div class="ai-section-header">
+        <span class="ai-section-title">
+          ✨ AI Feedback
+          <span class="api-key-indicator" id="apiKeyIndicator">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5.5" stroke="#16A34A"/><path d="M3.5 6l1.75 1.75L8.5 4.5" stroke="#16A34A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Key saved
+            <button class="btn btn-danger" id="clearKeyBtn" style="padding:2px 8px;font-size:11px;border-radius:6px;margin-left:4px;">Clear</button>
+          </span>
+        </span>
+        <button class="btn btn-secondary" id="aiFeedbackBtn">
+          Get AI Feedback
+        </button>
+      </div>
+      <div class="ai-feedback-box" id="aiFeedbackBox" style="display:none"></div>
+      <div class="ai-improved" id="aiImproved" style="display:none">
+        <div class="ai-improved-label">Suggested improvement</div>
+        <div class="ai-improved-text" id="aiImprovedText"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- API Key Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>🔑 Enter your Claude API key</h2>
+      <p>Your key is used only in this browser session and is never stored on a server. It clears automatically when you close the tab.</p>
+      <input
+        type="password"
+        id="apiKeyInput"
+        placeholder="sk-ant-api03-..."
+        autocomplete="off"
+      />
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="modalCancel">Cancel</button>
+        <button class="btn btn-primary" id="modalConfirm">Confirm & Analyse</button>
+      </div>
+      <p class="modal-note">Don't have a key? Ask your IT or AI team for access, or skip this step and use the rule-based score above.</p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // Show feedback box once AI button is clicked
+    document.getElementById('aiFeedbackBtn').addEventListener('click', () => {
+      document.getElementById('aiFeedbackBox').style.display = 'block';
+    }, { once: false });
+    // Ensure box is shown after modal confirm too
+    const origOpen = document.getElementById('modalConfirm');
+    origOpen.addEventListener('click', () => {
+      document.getElementById('aiFeedbackBox').style.display = 'block';
+    });
+  </script>
+</body>
+</html>
