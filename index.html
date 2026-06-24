@@ -4,30 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prompt Assessor – Storio AI Fundamentals</title>
-
-  <!-- Rise / social preview meta -->
   <meta name="description" content="Try now — test how well your AI prompt is constructed." />
   <meta name="author" content="Storio AI Fundamentals" />
   <meta property="og:title" content="Prompt Assessor" />
   <meta property="og:description" content="Try now — test how well your AI prompt is constructed." />
-  <meta property="og:type" content="website" />
-
-  <!-- Allow iframe embedding inside Rise -->
-  <meta http-equiv="X-Frame-Options" content="ALLOWALL" />
-
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
   <div class="widget">
 
-    <!-- Header -->
     <div class="widget-header">
       <h1>Prompt Assessor</h1>
-      <p>Type an AI prompt below and see how well it's constructed. Great prompts have a clear role, relevant context, a specific task, and a defined output format.</p>
+      <p>Type an AI prompt below and see how well it’s constructed. Great prompts have a clear role, relevant context, a specific task, and a defined output format.</p>
     </div>
 
-    <!-- Input -->
     <div class="input-section">
       <label class="input-label" for="promptInput">Your prompt</label>
       <textarea
@@ -36,13 +27,10 @@
       ></textarea>
       <div class="input-footer">
         <span class="word-count" id="wordCount">0 words</span>
-        <button class="btn btn-primary" id="assessBtn">
-          &#9889; Assess Prompt
-        </button>
+        <button class="btn btn-primary" id="assessBtn">&#9889; Assess Prompt</button>
       </div>
     </div>
 
-    <!-- Score summary -->
     <div class="score-summary" id="scoreSummary">
       <div class="score-top">
         <span class="score-label">Overall score</span>
@@ -56,60 +44,19 @@
       </div>
     </div>
 
-    <!-- Criteria cards -->
     <div class="criteria-grid" id="criteriaGrid"></div>
 
-    <!-- AI Feedback -->
-    <div class="ai-section" id="aiSection">
-      <div class="ai-section-header">
-        <span class="ai-section-title">
-          &#10024; AI Feedback
-          <span class="api-key-indicator" id="apiKeyIndicator">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5.5" stroke="#16A34A"/><path d="M3.5 6l1.75 1.75L8.5 4.5" stroke="#16A34A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Key saved
-            <button class="btn btn-danger" id="clearKeyBtn" style="padding:2px 8px;font-size:11px;border-radius:6px;margin-left:4px;">Clear</button>
-          </span>
-        </span>
-        <button class="btn btn-secondary" id="aiFeedbackBtn">
-          Get AI Feedback
-        </button>
+    <div class="copy-section" id="copySection">
+      <div class="copy-section-header">
+        <span class="copy-section-title">&#128172; Get personalised AI feedback</span>
+        <p class="copy-section-desc">A prompt has been built for you based on your score. Paste it into Gemini, ChatGPT, or any AI assistant to get deeper, personalised feedback — and practise the habit of always seeking to improve.</p>
       </div>
-      <div class="ai-feedback-box" id="aiFeedbackBox" style="display:none"></div>
-      <div class="ai-improved" id="aiImproved" style="display:none">
-        <div class="ai-improved-label">Suggested improvement</div>
-        <div class="ai-improved-text" id="aiImprovedText"></div>
-      </div>
+      <div class="copy-prompt-box" id="copyPromptBox"></div>
+      <button class="btn btn-secondary" id="copyBtn">&#128203; Copy to clipboard</button>
     </div>
 
-  </div>
-
-  <!-- API Key Modal -->
-  <div class="modal-overlay" id="modal">
-    <div class="modal">
-      <h2>&#128273; Enter your Gemini API key</h2>
-      <p>Your key is stored only in this browser session and never sent to any server other than Google. It clears automatically when you close the tab.</p>
-      <input
-        type="password"
-        id="apiKeyInput"
-        placeholder="AIzaSy..."
-        autocomplete="off"
-      />
-      <div class="modal-actions">
-        <button class="btn btn-danger" id="modalCancel">Cancel</button>
-        <button class="btn btn-primary" id="modalConfirm">Confirm &amp; Analyse</button>
-      </div>
-      <p class="modal-note">Get a free key from <strong>Google AI Studio</strong> (aistudio.google.com) — sign in with your Storio Google account. Or skip this step and rely on the rule-based score above.</p>
-    </div>
   </div>
 
   <script src="script.js"></script>
-  <script>
-    document.getElementById('aiFeedbackBtn').addEventListener('click', () => {
-      document.getElementById('aiFeedbackBox').style.display = 'block';
-    }, { once: false });
-    document.getElementById('modalConfirm').addEventListener('click', () => {
-      document.getElementById('aiFeedbackBox').style.display = 'block';
-    });
-  </script>
 </body>
 </html>

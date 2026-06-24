@@ -1,4 +1,4 @@
-// ─── Scoring engine ────────────────────────────────────────────────────────
+// ─── Scoring engine ────────────────────────────────────────────
 
 const CRITERIA = [
   {
@@ -58,11 +58,38 @@ function getTier(score) {
   return              { label: 'Needs work',         cls: 'low'  };
 }
 
-// ─── DOM helpers ────────────────────────────────────────────────────────────
+// ─── Copy prompt builder ───────────────────────────────────────
+
+function buildCopyPrompt(userPrompt, results) {
+  const scoreLines = results
+    .map(r => `${r.passed ? '✅' : '❌'} ${r.name} — ${r.passed ? 'present' : 'missing'}`)
+    .join('\n');
+
+  const missing = results.filter(r => !r.passed).map(r => r.name);
+  const missingNote = missing.length
+    ? `The criteria marked ❌ are missing: ${missing.join(', ')}.`
+    : 'This prompt scores well across all four criteria.';
+
+  return `I want to improve an AI prompt I\'ve written. Please give me friendly, specific feedback and then rewrite it to make it stronger.
+
+Here is how my prompt scored on four key criteria:
+${scoreLines}
+
+${missingNote}
+
+My prompt:
+“${userPrompt}”
+
+Please:
+1. Give me 2–3 sentences of constructive, encouraging feedback addressing the missing criteria
+2. Write an improved version of my prompt that includes all four elements: a clear role, relevant context, a specific task, and a defined output format`;
+}
+
+// ─── DOM helpers ────────────────────────────────────────────
 
 const $ = id => document.getElementById(id);
 
-function renderScore({ total, results }) {
+function renderScore({ total, results }, userPrompt) {
   const tier = getTier(total);
 
   $('scoreNumber').textContent = total;
@@ -71,7 +98,6 @@ function renderScore({ total, results }) {
   $('scoreTier').className = `score-tier tier-${tier.cls}`;
   $('scoreBarFill').style.width = `${total}%`;
   $('scoreBarFill').className = `score-bar-fill fill-${tier.cls}`;
-
   $('scoreSummary').classList.add('visible');
 
   const grid = $('criteriaGrid');
@@ -96,161 +122,44 @@ function renderScore({ total, results }) {
   });
   grid.classList.add('visible');
 
-  $('aiSection').classList.add('visible');
+  // Build and show the copy prompt
+  const copyText = buildCopyPrompt(userPrompt, results);
+  $('copyPromptBox').textContent = copyText;
+  $('copySection').classList.add('visible');
 }
 
-// ─── Word count ──────────────────────────────────────────────────────────────
+// ─── Word count ─────────────────────────────────────────────
 
 $('promptInput').addEventListener('input', () => {
   const words = $('promptInput').value.trim().split(/\s+/).filter(Boolean).length;
   $('wordCount').textContent = `${words} word${words !== 1 ? 's' : ''}`;
 });
 
-// ─── Assess button ───────────────────────────────────────────────────────────
+// ─── Assess button ─────────────────────────────────────────────
 
 $('assessBtn').addEventListener('click', () => {
   const text = $('promptInput').value.trim();
   if (!text) return;
-
-  $('aiFeedbackBox').textContent = '';
-  $('aiFeedbackBox').className = 'ai-feedback-box';
-  $('aiImproved').style.display = 'none';
-
-  renderScore(scorePrompt(text));
-
+  renderScore(scorePrompt(text), text);
   $('scoreSummary').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
-// ─── API key storage ──────────────────────────────────────────────────────────
+// ─── Copy to clipboard ─────────────────────────────────────────
 
-function getStoredKey() {
-  return sessionStorage.getItem('gemini_api_key') || '';
-}
-
-function setStoredKey(key) {
-  sessionStorage.setItem('gemini_api_key', key);
-}
-
-function clearStoredKey() {
-  sessionStorage.removeItem('gemini_api_key');
-  $('apiKeyIndicator').classList.remove('visible');
-}
-
-function openModal() {
-  $('apiKeyInput').value = getStoredKey();
-  $('modal').classList.add('open');
-  $('apiKeyInput').focus();
-}
-
-function closeModal() {
-  $('modal').classList.remove('open');
-}
-
-$('modalCancel').addEventListener('click', closeModal);
-$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
-
-$('modalConfirm').addEventListener('click', async () => {
-  const key = $('apiKeyInput').value.trim();
-  if (!key.startsWith('AIza')) {
-    $('apiKeyInput').style.borderColor = 'var(--red)';
-    return;
-  }
-  $('apiKeyInput').style.borderColor = '';
-  setStoredKey(key);
-  closeModal();
-  $('apiKeyIndicator').classList.add('visible');
-  await runAIFeedback(key);
+$('copyBtn').addEventListener('click', () => {
+  const text = $('copyPromptBox').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    $('copyBtn').textContent = '✔ Copied!';
+    setTimeout(() => { $('copyBtn').innerHTML = '&#128203; Copy to clipboard'; }, 2000);
+  }).catch(() => {
+    // Fallback for browsers that block clipboard in iframes
+    const range = document.createRange();
+    range.selectNode($('copyPromptBox'));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    window.getSelection().removeAllRanges();
+    $('copyBtn').textContent = '✔ Copied!';
+    setTimeout(() => { $('copyBtn').innerHTML = '&#128203; Copy to clipboard'; }, 2000);
+  });
 });
-
-$('clearKeyBtn').addEventListener('click', () => {
-  clearStoredKey();
-});
-
-// ─── AI Feedback button ───────────────────────────────────────────────────────
-
-$('aiFeedbackBtn').addEventListener('click', async () => {
-  const key = getStoredKey();
-  if (!key) {
-    openModal();
-    return;
-  }
-  await runAIFeedback(key);
-});
-
-// ─── Gemini API call ──────────────────────────────────────────────────────────
-
-async function runAIFeedback(apiKey) {
-  const promptText = $('promptInput').value.trim();
-  if (!promptText) return;
-
-  const box = $('aiFeedbackBox');
-  box.style.display = 'block';
-  box.className = 'ai-feedback-box loading';
-  box.textContent = 'Analysing your prompt…';
-  $('aiImproved').style.display = 'none';
-  $('aiFeedbackBtn').disabled = true;
-
-  const systemPrompt = `You are a friendly and encouraging AI prompt coach helping employees at Storio learn to write better AI prompts.
-Assess the user's prompt across four dimensions: Role/Persona, Context/Background, Specific Task, and Output Format.
-Give 2–3 sentences of specific, actionable, constructive feedback. Be warm and encouraging.
-Then provide one improved version of their prompt that demonstrates best practices.
-
-Respond in this exact JSON format:
-{
-  "feedback": "your 2-3 sentence feedback here",
-  "improved": "your improved version of the prompt here"
-}`;
-
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { maxOutputTokens: 600 },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
-        clearStoredKey();
-        throw new Error('Invalid API key. Please re-enter your Gemini API key.');
-      }
-      throw new Error(err?.error?.message || `API error ${res.status}`);
-    }
-
-    const data = await res.json();
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-
-    let parsed;
-    try {
-      parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || '{}');
-    } catch {
-      parsed = { feedback: raw, improved: null };
-    }
-
-    box.className = 'ai-feedback-box';
-    box.textContent = parsed.feedback || 'Feedback received.';
-
-    if (parsed.improved) {
-      $('aiImprovedText').textContent = parsed.improved;
-      $('aiImproved').style.display = 'block';
-    }
-  } catch (err) {
-    box.className = 'ai-feedback-box error';
-    box.textContent = err.message || 'Something went wrong. Please try again.';
-  } finally {
-    $('aiFeedbackBtn').disabled = false;
-  }
-}
-
-// ─── Init ─────────────────────────────────────────────────────────────────────
-
-if (getStoredKey()) {
-  $('apiKeyIndicator').classList.add('visible');
-}
